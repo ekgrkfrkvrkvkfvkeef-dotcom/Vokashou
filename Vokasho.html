@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"><title>Vocasho Pro</title><style>
+body{font-family:Arial,sans-serif;background:#141b22;color:#fff;text-align:center;padding:10px;margin:0;padding-bottom:80px;overflow:hidden;user-select:none;}
+h1{color:#39c5bb;text-shadow:0 0 10px #39c5bb;margin:5px;font-size:22px;}
+#display{background:#0b1015;border:2px solid #39c5bb;border-radius:8px;padding:12px;margin:10px auto;max-width:450px;font-size:18px;color:#00ffcc;font-family:monospace;min-height:24px;position:relative;z-index:10;}
+.sliders{background:#0b1015;max-width:450px;margin:5px auto;padding:10px;border-radius:8px;border:1px dashed #39c5bb;font-size:13px;position:relative;z-index:10;}
+.s-group{display:flex;align-items:center;margin-bottom:5px;}.s-group label{width:110px;text-align:left;color:#39c5bb;font-weight:bold;}
+.s-group input,.s-group select{flex-grow:1;accent-color:#39c5bb;background:#162029;color:#fff;border:1px solid #39c5bb;border-radius:4px;}
+.keyboard{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:460px;margin:10px auto;position:relative;z-index:10;}
+.btn{background:#21303c;color:#39c5bb;border:1px solid #39c5bb;padding:8px 10px;font-size:14px;font-weight:bold;border-radius:5px;cursor:pointer;min-width:45px;}
+.controls{position:fixed;bottom:0;left:0;right:0;background:#0b1015;padding:12px;display:flex;justify-content:center;gap:15px;border-top:2px solid #39c5bb;z-index:100;}
+.c-btn{padding:10px 25px;font-size:15px;border:none;border-radius:5px;cursor:pointer;font-weight:bold;background:#39c5bb;color:#1a262f;}.clear{background:#e74c3c;color:white;}
+/* Холст для искр Секаи */
+#sparkle-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:99;}
+</style></head><body>
+    <!-- ХолстProject Sekai эффектов -->
+    <canvas id="sparkle-canvas"></canvas>
+
+    <h1 id="u-title">Vocasho Studio</h1><div id="display">Select syllables below:</div>
+    <div class="sliders">
+        <div class="s-group"><label>Vocaloid:</label><select id="c-sel" onchange="upd()"><option value="miku" selected>Hatsune Miku</option><option value="rin">Kagamine Rin</option><option value="len">Kagamine Len</option><option value="yuki">Kaai Yuki</option></select></div>
+        <div class="s-group"><label>Pitch:</label><input type="range" id="p-sld" min="0.5" max="2" step="0.1" value="1.6"></div>
+        <div class="s-group"><label>Speed:</label><input type="range" id="r-sld" min="0.5" max="3.5" step="0.1" value="1.5"></div>
+    </div>
+    <div class="keyboard">
+        <button class="btn" onclick="add('A','a')">A</button><button class="btn" onclick="add('I','i')">I</button><button class="btn" onclick="add('U','u')">U</button><button class="btn" onclick="add('E','e')">E</button><button class="btn" onclick="add('O','o')">O</button>
+        <button class="btn" onclick="add('KA','ka')">KA</button><button class="btn" onclick="add('KI','ki')">KI</button><button class="btn" onclick="add('KU','ku')">KU</button><button class="btn" onclick="add('KE','ke')">KE</button><button class="btn" onclick="add('KO','ko')">KO</button>
+        <button class="btn" onclick="add('GA','ga')">GA</button><button class="btn" onclick="add('GO','go')">GO</button><button class="btn" onclick="add('SA','ssa')">SA</button><button class="btn" onclick="add('SHI','shi')">SHI</button><button class="btn" onclick="add('SU','su')">SU</button>
+        <button class="btn" onclick="add('TA','ta')">TA</button><button class="btn" onclick="add('CHI','chi')">CHI</button><button class="btn" onclick="add('TSU','tsu')">TSU</button><button class="btn" onclick="add('DE','de')">DE</button><button class="btn" onclick="add('DO','do')">DO</button>
+        <button class="btn" onclick="add('BA','ba')">BA</button><button class="btn" onclick="add('BE','be')">BE</button><button class="btn" onclick="add('BO','bo')">BO</button><button class="btn" onclick="add('PA','pa')">PA</button><button class="btn" onclick="add('PI','pi')">PI</button>
+        <button class="btn" onclick="add('NA','na')">NA</button><button class="btn" onclick="add('NE','ne')">NE</button><button class="btn" onclick="add('MA','ma')">MA</button><button class="btn" onclick="add('МИ','mi')">MI</button><button class="btn" onclick="add('MU','mu')">MU</button>
+        <button class="btn" onclick="add('RA','ra')">RA</button><button class="btn" onclick="add('RI','ri')">RI</button><button class="btn" onclick="add('RU','ru')">RU</button><button class="btn" onclick="add('YA','ya')">YA</button><button class="btn" onclick="add('N','n')">N</button>
+    </div>
+    <div class="controls"><button class="c-btn clear" onclick="res()">Reset</button><button class="c-btn" id="p-btn" onclick="pAll()">PLAY ALL</button></div>
+    <script>
+        let tQ=[], vQ=[], box=document.getElementById('display'), rS=document.getElementById('r-sld'), pS=document.getElementById('p-sld'), cS=document.getElementById('c-sel'), cvs=document.getElementById('sparkle-canvas'), ctx=cvs.getContext('2d'), pts=[];
+        function resize(){cvs.width=window.innerWidth;cvs.height=window.innerHeight;}resize();window.onresize=resize;
+        // Движок частиц Project Sekai
+        function createSparkles(x,y){let colors=['#39c5bb','#ff7bb0','#ffeb3b','#00ffcc'];for(let i=0;i<12;i++){pts.push({x:x,y:y,vx:(Math.random()-0.5)*7,vy:(Math.random()-0.5)*7,r:Math.random()*3+2,c:colors[Math.floor(Math.random()*colors.length)],a:1});}}
+        function animate(){ctx.clearRect(0,0,cvs.width,cvs.height);pts.forEach((p,i)=>{p.x+=p.vx;p.y+=p.vy;p.a-=0.025;if(p.a<=0){pts.splice(i,1);return;}ctx.globalAlpha=p.a;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();});requestAnimationFrame(animate);}animate();
+        window.addEventListener('mousedown',(e)=>createSparkles(e.clientX,e.clientY));window.addEventListener('touchstart',(e)=>{let t=e.touches[0];createSparkles(t.clientX,t.clientY);});
+        function tint(c){document.getElementById('u-title').style.color=c;document.getElementById('u-title').style.textShadow='0 0 10px '+c;box.style.borderColor=c;document.querySelectorAll('.btn').forEach(b=>{b.style.color=c;b.style.borderColor=c;});document.querySelector('.controls').style.borderTopColor=c;document.getElementById('p-btn').style.background=c;document.querySelectorAll('.sliders label').forEach(l=>l.style.color=c);document.querySelectorAll('input[type=range]').forEach(i=>i.style.accentColor=c);}
+        function upd(){let c=cS.value;if(c==='miku'){rS.value=1.5;pS.value=1.6;tint('#39c5bb');}else if(c==='rin'){rS.value=1.8;pS.value=1.95;tint('#e0b034');}else if(c==='len'){rS.value=1.7;pS.value=0.95;tint('#f8e71c');}else if(c==='yuki'){rS.value=1.2;pS.value=1.85;tint('#a62b2b');}}
+        function fVoice(text) {
+            window.speechSynthesis.cancel(); let u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = parseFloat(rS.value); u.pitch = parseFloat(pS.value);
+            window.speechSynthesis.speak(u);
+        }
+        function add(s, v) { if (tQ.length === 0) box.innerHTML = ''; tQ.push(s); vQ.push(v); box.innerText = tQ.join('-'); fVoice(v); }
+        document.body.addEventListener('click', () => { if(!window.speechSynthesis.speaking) { let un = new SpeechSynthesisUtterance(''); un.lang='ja-JP'; window.speechSynthesis.speak(un); } });
+        function res(){ tQ=[]; vQ=[]; box.innerText='Select syllables below:'; window.speechSynthesis.cancel(); }
+        function pAll(){ if(vQ.length===0) return; window.speechSynthesis.cancel(); let aiPhrase=""; vQ.forEach((s,i)=>{aiPhrase+=s;if(i%3===2)aiPhrase+="、";else aiPhrase+="ー";}); fVoice(aiPhrase); }
+    </script>
+</body></html>
